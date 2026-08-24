@@ -55,8 +55,7 @@ export async function getPublicServices() {
       ...service,
       price: Number(service.price),
     }));
-  } catch (error) {
-    console.warn("Using fallback services because the database is unavailable.", error);
+  } catch {
     return fallbackServices;
   }
 }
