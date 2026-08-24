@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { Suspense, useEffect, useMemo, useState } from "react";
 import { useSearchParams } from "next/navigation";
 
 import { Button } from "@/components/ui/button";
@@ -23,6 +23,14 @@ type Service = {
 };
 
 export default function BookingPage() {
+  return (
+    <Suspense fallback={<div className="min-h-screen bg-white" />}>
+      <BookingForm />
+    </Suspense>
+  );
+}
+
+function BookingForm() {
   const searchParams = useSearchParams();
   const [services, setServices] = useState<Service[]>([]);
   const [selectedServiceId, setSelectedServiceId] = useState(searchParams.get("serviceId") ?? "");

@@ -4,13 +4,10 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Footer } from "@/components/layout/footer";
 import { Navbar } from "@/components/layout/navbar";
-import { prisma } from "@/lib/db";
+import { getPublicServices } from "@/lib/data";
 
 export default async function PricingPage() {
-  const services = await prisma.service.findMany({
-    where: { active: true },
-    orderBy: { price: "asc" },
-  });
+  const services = (await getPublicServices()).sort((first, second) => first.price - second.price);
 
   return (
     <div className="min-h-screen bg-violet-50/30">
