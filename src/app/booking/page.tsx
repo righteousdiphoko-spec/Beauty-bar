@@ -1,7 +1,7 @@
 "use client";
 
 import { Suspense, useEffect, useMemo, useState } from "react";
-import { useSearchParams } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
@@ -31,6 +31,7 @@ export default function BookingPage() {
 }
 
 function BookingForm() {
+  const router = useRouter();
   const searchParams = useSearchParams();
   const [services, setServices] = useState<Service[]>([]);
   const [selectedServiceId, setSelectedServiceId] = useState(searchParams.get("serviceId") ?? "");
@@ -42,13 +43,27 @@ function BookingForm() {
   const [form, setForm] = useState({ name: "", email: "", phone: "", message: "" });
   const [error, setError] = useState("");
   const [success, setSuccess] = useState("");
+  const [client, setClient] = useState<{ name: string; email: string; phone: string } | null>(null);
+
+  useEffect(() => {
+    async function loadClient() {
+      const response = await fetch("/api/auth/client");
+      const data = await response.json();
+      if (data.customer) {
+        setClient(data.customer);
+        setForm((current) => ({ ...current, ...data.customer }));
+      }
+    }
+
+    void loadClient();
+  }, []);
 
   useEffect(() => {
     async function loadServices() {
       const res = await fetch("/api/services");
       const data = await res.json();
       setServices(data.services ?? []);
-      if (searchParams.get("serviceId") && data.services?.length) {
+      if (data.services?.length) {
         setSelectedServiceId(searchParams.get("serviceId") ?? data.services[0].id);
       }
     }
@@ -58,7 +73,6 @@ function BookingForm() {
 
   useEffect(() => {
     if (!selectedServiceId || !date) {
-      setSlots([]);
       return;
     }
 
@@ -117,11 +131,15 @@ function BookingForm() {
       const data = await response.json();
 
       if (!response.ok) {
+        if (response.status === 401) {
+          router.push("/login?next=/booking");
+          return;
+        }
         throw new Error(data.error || "Unable to create booking");
       }
 
-      setSuccess("Your appointment request has been sent. We will confirm it soon.");
-      setForm({ name: "", email: "", phone: "", message: "" });
+      setSuccess("Your booking request has been sent and is pending approval. We will confirm your appointment soon.");
+      setForm({ name: client?.name ?? "", email: client?.email ?? "", phone: client?.phone ?? "", message: "" });
       setSelectedSlot("");
       setSlots([]);
     } catch (bookingError) {
@@ -223,7 +241,7 @@ function BookingForm() {
                 </div>
 
                 <Button type="submit" className="w-full" disabled={submitting || !selectedSlot}>
-                  {submitting ? "Sending request..." : "Confirm booking"}
+                  {submitting ? "Sending request..." : "Request booking"}
                 </Button>
               </form>
             </CardContent>

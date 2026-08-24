@@ -33,3 +33,24 @@ export async function verifyAdminSession(token: string) {
 
   return payload.email;
 }
+
+export async function signCustomerSession(email: string) {
+  const secret = new TextEncoder().encode(getAuthSecret());
+
+  return new SignJWT({ email, type: "customer" })
+    .setProtectedHeader({ alg: "HS256" })
+    .setIssuedAt()
+    .setExpirationTime("30d")
+    .sign(secret);
+}
+
+export async function verifyCustomerSession(token: string) {
+  const secret = new TextEncoder().encode(getAuthSecret());
+  const { payload } = await jwtVerify(token, secret);
+
+  if (payload.type !== "customer" || typeof payload.email !== "string") {
+    throw new Error("Invalid customer session");
+  }
+
+  return payload.email;
+}

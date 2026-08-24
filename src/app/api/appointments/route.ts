@@ -3,8 +3,21 @@ import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/db";
 import { bookingSchema } from "@/lib/validation";
 import { getAvailableTimes } from "@/lib/availability";
+import { verifyAdminSession, verifyCustomerSession } from "@/lib/auth";
 
 export async function POST(request: NextRequest) {
+  const customerToken = request.cookies.get("customer_token")?.value;
+  if (!customerToken) {
+    return NextResponse.json({ error: "Please log in as a client before booking" }, { status: 401 });
+  }
+
+  let customerEmail: string;
+  try {
+    customerEmail = await verifyCustomerSession(customerToken);
+  } catch {
+    return NextResponse.json({ error: "Your client session has expired. Please log in again." }, { status: 401 });
+  }
+
   try {
     const body = await request.json();
     const parsed = bookingSchema.safeParse(body);
@@ -27,7 +40,7 @@ export async function POST(request: NextRequest) {
     }
 
     const existingCustomer = await prisma.customer.findUnique({
-      where: { email: parsed.data.email.toLowerCase() },
+      where: { email: customerEmail },
     });
 
     const customer = existingCustomer
@@ -41,7 +54,7 @@ export async function POST(request: NextRequest) {
       : await prisma.customer.create({
           data: {
             name: parsed.data.name,
-            email: parsed.data.email.toLowerCase(),
+            email: customerEmail,
             phone: parsed.data.phone,
           },
         });
@@ -80,7 +93,19 @@ export async function POST(request: NextRequest) {
   }
 }
 
-export async function GET() {
+export async function GET(request: NextRequest) {
+  const token = request.cookies.get("admin_token")?.value;
+
+  if (!token) {
+    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  }
+
+  try {
+    await verifyAdminSession(token);
+  } catch {
+    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  }
+
   const appointments = await prisma.appointment.findMany({
     include: { customer: true, service: true },
     orderBy: { appointmentDate: "asc" },

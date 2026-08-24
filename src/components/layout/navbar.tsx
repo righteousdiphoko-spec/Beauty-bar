@@ -32,10 +32,9 @@ export function Navbar() {
           ))}
         </div>
 
-        <div className="hidden md:flex">
-          <Button asChild size="default">
-            <Link href="/booking">Book Appointment</Link>
-          </Button>
+        <div className="hidden items-center gap-4 md:flex">
+          <Link href="/login" className="text-sm font-medium text-slate-700 transition-colors hover:text-violet-700">Client sign in</Link>
+          <Button asChild size="default"><Link href="/booking">Book Appointment</Link></Button>
         </div>
 
         <button
@@ -60,6 +59,7 @@ export function Navbar() {
             <Button asChild className="w-full" onClick={() => setOpen(false)}>
               <Link href="/booking">Book Appointment</Link>
             </Button>
+            <Link href="/login" className="text-sm font-medium text-violet-700" onClick={() => setOpen(false)}>Client sign in</Link>
             <a href={`tel:${salonInfo.phone.replace(/\s+/g, "")}`} className="text-sm text-violet-700">
               Call {salonInfo.phone}
             </a>

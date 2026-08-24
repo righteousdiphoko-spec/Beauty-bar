@@ -47,7 +47,7 @@ export async function getAvailableTimes(serviceId: string, dateString: string) {
     });
 
     if (!service || !service.active) {
-      return [];
+      return getFallbackTimes(serviceId, dateString);
     }
 
     const targetDate = new Date(`${dateString}T00:00:00`);
